@@ -41,6 +41,5 @@ public abstract class Disposable : IDisposable
 	/// <see langword="false"/> when called from the finalizer.
 	/// </param>
 	protected virtual void Dispose(bool disposing)
-	{
-	}
+	{ }
 }

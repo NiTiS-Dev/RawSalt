@@ -577,7 +577,7 @@ public partial class Win32Platform : Platform
 				lock (_mouseStateLock)
 				{
 					_mouseWasScrolled = true;
-					Vector2 scroll = WheelToVector(wParam, horizontal: msg is PInvoke.WM_MOUSEHWHEEL);
+					_mouseScroll = WheelToVector(wParam, horizontal: msg is PInvoke.WM_MOUSEHWHEEL);
 				}
 			}
 

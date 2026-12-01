@@ -1,24 +1,26 @@
 <Solution>
-  <Folder Name="/Engine/">
-    <File Path="Engine/Directory.Build.props" />
-    <Project Path="Engine/RawSalt.Graphics.Vulkan/RawSalt.Graphics.Vulkan.csproj" />
-    <Project Path="Engine/RawSalt.Platforms.Win32/RawSalt.Platforms.Win32.csproj" />
-    <Project Path="Engine/RawSalt/RawSalt.csproj" />
-  </Folder>
-  <Folder Name="/Root/">
-  	<File Path="README.md" />
-    <File Path="Directory.Build.props" />
-    <File Path="Directory.Build.targets" />
-    <File Path="Directory.Packages.props" />
-  	<File Path=".editorconfig" />
-  	<File Path=".gitignore" />
-  </Folder>
-  <Folder Name="/Sdk/">
-    <Project Path="Sdk/RawSalt.Sdk/RawSalt.Sdk.csproj" />
-  	<Project Path="Sdk/RawSalt.SourceGenerator/RawSalt.SourceGenerator.csproj" />
-  </Folder>
-  <Folder Name="/Examples/">
-    <Project Path="Examples/FRApplicationV2Tests/FRApplicationV2Tests.csproj" />
-  	<Project Path="Examples/NekoRotation/NekoRotation.csproj" />
-  </Folder>
+	<Folder Name="/Engine/">
+		<File Path="Engine/Directory.Build.props" />
+		<File Path="Engine/Directory.Build.targets" />
+		<Project Path="Engine/RawSalt.Tests/RawSalt.Tests.csproj" />
+		<Project Path="Engine/RawSalt.Graphics.Vulkan/RawSalt.Graphics.Vulkan.csproj" />
+		<Project Path="Engine/RawSalt.Platforms.Win32/RawSalt.Platforms.Win32.csproj" />
+		<Project Path="Engine/RawSalt/RawSalt.csproj" />
+	</Folder>
+	<Folder Name="/Root/">
+		<File Path="README.md" />
+		<File Path="Directory.Build.props" />
+		<File Path="Directory.Build.targets" />
+		<File Path="Directory.Packages.props" />
+		<File Path=".editorconfig" />
+		<File Path=".gitignore" />
+	</Folder>
+	<Folder Name="/Sdk/">
+		<Project Path="Sdk/RawSalt.Sdk/RawSalt.Sdk.csproj" />
+		<Project Path="Sdk/RawSalt.SourceGenerator/RawSalt.SourceGenerator.csproj" />
+	</Folder>
+	<Folder Name="/Examples/">
+		<Project Path="Examples/FRApplicationV2Tests/FRApplicationV2Tests.csproj" />
+		<Project Path="Examples/NekoRotation/NekoRotation.csproj" />
+	</Folder>
 </Solution>

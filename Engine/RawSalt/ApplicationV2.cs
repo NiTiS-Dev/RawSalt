@@ -24,6 +24,10 @@ public closed partial class ApplicationV2 : Disposable
 	public abstract GraphicsBackend? Backend { get; }
 
 	private bool _isRunning = false; // Prevent running application several times
+	/// <summary>
+	/// Startup application lifecycle.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">Application already running.</exception>
 	public void Run()
 	{
 		AssertMainThread();
@@ -48,6 +52,7 @@ public closed partial class ApplicationV2 : Disposable
 		}
 	}
 
+	/// <inheritdoc/>
 	protected override void Dispose(bool disposing)
 	{
 		if (disposing)
@@ -59,6 +64,10 @@ public closed partial class ApplicationV2 : Disposable
 		}
 	}
 
+	/// <summary>
+	/// Creates application builder
+	/// </summary>
+	/// <returns>Application builder instance.</returns>
 	public static ApplicationBuilder CreateBuilder()
 	{
 		return new ApplicationBuilder();

@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using RawSalt.Graphics;
 using RawSalt.Platforms;
 
@@ -23,6 +22,17 @@ public sealed class ApplicationBuilder
 	/// <param name="configuration">Application configuration delegate.</param>
 	/// <returns>Builder instance.</returns>
 	public ApplicationBuilder Configure(Action<ApplicationConfiguration> configuration)
+	{
+		_serviceCollection.Configure(configuration);
+		return this;
+	}
+
+	/// <summary>
+	/// Configure main application window.
+	/// </summary>
+	/// <param name="configuration">Window configuration delegate.</param>
+	/// <returns>Builder instance.</returns>
+	public ApplicationBuilder ConfigureMainWindow(Action<WindowConfiguration> configuration)
 	{
 		_serviceCollection.Configure(configuration);
 		return this;
@@ -74,12 +84,22 @@ public sealed class ApplicationBuilder
 		return this;
 	}
 
+	/// <summary>
+	/// Adds application module at application startup.
+	/// </summary>
+	/// <param name="module">Module instance.</param>
+	/// <returns>Builder instance.</returns>
 	public ApplicationBuilder AddModule(ApplicationModule module)
 	{
 		_serviceCollection.AddSingleton(module);
 		return this;
 	}
 
+	/// <summary>
+	/// Adds application module at application startup.
+	/// </summary>
+	/// <typeparam name="TargetModule">Module type.</typeparam>
+	/// <returns>Builder instance.</returns>
 	public ApplicationBuilder AddModule<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TargetModule>()
 		where TargetModule : ApplicationModule
 	{
@@ -122,7 +142,7 @@ public sealed class ApplicationBuilder
 	}
 
 	/// <summary>
-	/// Builds
+	/// Builds application.
 	/// </summary>
 	/// <returns>New application instance.</returns>
 	public Application Build()

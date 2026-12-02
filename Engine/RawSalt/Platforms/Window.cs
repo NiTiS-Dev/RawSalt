@@ -28,9 +28,6 @@ public abstract class Window : Disposable
 	/// <remarks>Origin is at left-bottom corner.</remarks>
 	public virtual Region2<int> SafeArea => new(Vec2i.Zero, SurfaceSize);
 
-	[Obsolete("Use module update instead.")]
-	public virtual void PumpEvents() { }
-
 	/// <summary>
 	/// Hide window.
 	/// </summary>

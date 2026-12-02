@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
+using System.Drawing;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
@@ -296,12 +297,14 @@ public partial class Win32Platform : Platform
 		WINDOW_STYLE style = WINDOW_STYLE.WS_OVERLAPPEDWINDOW;
 		WINDOW_EX_STYLE exStyle = WINDOW_EX_STYLE.WS_EX_APPWINDOW;
 
+		int targetWidth = configuration.Size.X;
+		int targetHeight = configuration.Size.Y;
 		RECT rect = new()
 		{
 			left = 0,
 			top = 0,
-			right = configuration.Size.X,
-			bottom = configuration.Size.Y
+			right = targetWidth,
+			bottom = targetHeight
 		};
 		PInvoke.AdjustWindowRectEx(&rect, style, false, exStyle);
 
@@ -311,8 +314,8 @@ public partial class Win32Platform : Platform
 			handle = PInvoke.CreateWindowEx(exStyle, (PCWSTR)(void*)_classAtom, (PCWSTR)pTitle, style,
 				configuration.Position?.X ?? PInvoke.CW_USEDEFAULT,
 				configuration.Position?.Y ?? PInvoke.CW_USEDEFAULT,
-				rect.Width,
-				rect.Height,
+				targetWidth == 0 ? PInvoke.CW_USEDEFAULT : rect.Width,
+				targetHeight == 0 ? PInvoke.CW_USEDEFAULT : rect.Height,
 				HWND.Null,
 				HMENU.Null,
 				HInstance,
@@ -326,6 +329,8 @@ public partial class Win32Platform : Platform
 
 		Win32Window window = new(handle, this);
 		_windows.Add(handle, window);
+		window.MinimumSize = configuration.MinimumSize;
+		window.MaximumSize = configuration.MaximumSize;
 		// First WM_SIZE event sent before Win32Window is instantiated, need to manually update window size.
 		window.UpdateSize();
 		UpdateTheme(handle);
@@ -339,6 +344,14 @@ public partial class Win32Platform : Platform
 	{
 		_ = PInvoke.MessageBox(HWND.Null, message, null, MESSAGEBOX_STYLE.MB_OK | MESSAGEBOX_STYLE.MB_ICONWARNING);
 		return true;
+	}
+
+	protected override void OnUpdate(ulong updateId, float deltaTime)
+	{
+		foreach (Win32Window window in _windows.Values)
+		{
+			window.PumpEvents();
+		}
 	}
 
 	private static Key MapKey(VIRTUAL_KEY virtualKey, LPARAM lParam)
@@ -486,7 +499,7 @@ public partial class Win32Platform : Platform
 	}
 
 	[SupportedOSPlatform("windows10.0")]
-	private LRESULT WndProc(HWND hWnd, uint msg, WPARAM wParam, LPARAM lParam)
+	private unsafe LRESULT WndProc(HWND hWnd, uint msg, WPARAM wParam, LPARAM lParam)
 	{
 		if (msg == PInvoke.WM_DESTROY)
 		{
@@ -583,6 +596,29 @@ public partial class Win32Platform : Platform
 			{
 				window.UpdateSize();
 				goto DEF_WIND_PROC;
+			}
+
+			if (msg == PInvoke.WM_GETMINMAXINFO)
+			{
+				MINMAXINFO* info = (MINMAXINFO*)lParam.Value;
+
+				if (window.MaximumSize != null)
+				{
+					info->ptMaxTrackSize = new Point(
+						window.MaximumSize.Value.X,
+						window.MaximumSize.Value.Y
+					);
+				}
+
+				if (window.MinimumSize != null)
+				{
+					info->ptMinTrackSize = new Point(
+						window.MinimumSize.Value.X,
+						window.MinimumSize.Value.Y
+					);
+				}
+
+				return new LRESULT(0);
 			}
 
 			if (msg == PInvoke.WM_DPICHANGED)

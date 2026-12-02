@@ -12,9 +12,13 @@ public class Win32Window : Window, IVulkanSurfaceProvider
 
 	internal HWND Handle { get; }
 
+	nint IVulkanSurfaceProvider.Handle => Handle;
+	nint IVulkanSurfaceProvider.ModuleHandle => Platform.HInstance;
+
 	private readonly Lock _sizeLock = new();
 	private Vector2<int> _size, _surfaceSize;
 
+	/// <inheritdoc/>
 	public override Vector2<int> TotalSize
 	{
 		get
@@ -26,6 +30,7 @@ public class Win32Window : Window, IVulkanSurfaceProvider
 		}
 	}
 
+	/// <inheritdoc/>
 	public override Vector2<int> SurfaceSize
 	{
 		get
@@ -37,8 +42,17 @@ public class Win32Window : Window, IVulkanSurfaceProvider
 		}
 	}
 
-	nint IVulkanSurfaceProvider.Handle => Handle;
-	nint IVulkanSurfaceProvider.ModuleHandle => Platform.HInstance;
+	public Vector2<int>? MinimumSize
+	{
+		get;
+		set;
+	}
+
+	public Vector2<int>? MaximumSize
+	{
+		get;
+		set;
+	}
 
 	private volatile bool _alive = true;
 	public override bool IsAlive => _alive;
@@ -69,7 +83,7 @@ public class Win32Window : Window, IVulkanSurfaceProvider
 	}
 
 	/// <inheritdoc/>
-	public override void PumpEvents()
+	internal void PumpEvents()
 	{
 		/*while (Platform.TryDrainKeyboardQueue(out Win32KeyEvent keyEvent))
 		{

@@ -47,7 +47,7 @@ public partial class Win32Platform : Platform
 	private volatile uint _windowThreadId;
 
 	[SupportedOSPlatform("windows10.0")]
-	public Win32Platform(Application application) : base(application)
+	public Win32Platform()
 	{
 		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 15063))
 		{
@@ -281,16 +281,16 @@ public partial class Win32Platform : Platform
 	}
 
 	[SupportedOSPlatform("windows10.0")]
-	public override Win32Window CreateView(in WindowConfiguration configuration)
+	public override Win32Window CreateWindow(in WindowConfiguration configuration)
 	{
 		WindowConfiguration config = configuration;
 		Win32Window? window = null;
-		InvokeAndWait(() => window = CreateViewCore(in config));
+		InvokeAndWait(() => window = CreateWindowCore(in config));
 		return window!;
 	}
 
 	[SupportedOSPlatform("windows10.0")]
-	private unsafe Win32Window CreateViewCore(in WindowConfiguration configuration)
+	private unsafe Win32Window CreateWindowCore(in WindowConfiguration configuration)
 	{
 		RegisterClass();
 		WINDOW_STYLE style = WINDOW_STYLE.WS_OVERLAPPEDWINDOW;
@@ -306,7 +306,6 @@ public partial class Win32Platform : Platform
 		PInvoke.AdjustWindowRectEx(&rect, style, false, exStyle);
 
 		HWND handle;
-		Win32Window window;
 		fixed (char* pTitle = configuration.Title)
 		{
 			handle = PInvoke.CreateWindowEx(exStyle, (PCWSTR)(void*)_classAtom, (PCWSTR)pTitle, style,
@@ -325,7 +324,7 @@ public partial class Win32Platform : Platform
 			throw new Win32Exception(Marshal.GetLastPInvokeError());
 		}
 
-		window = new(handle, this);
+		Win32Window window = new(handle, this);
 		_windows.Add(handle, window);
 		// First WM_SIZE event sent before Win32Window is instantiated, need to manually update window size.
 		window.UpdateSize();
@@ -333,18 +332,6 @@ public partial class Win32Platform : Platform
 		PInvoke.UpdateWindow(handle);
 
 		return window;
-	}
-
-	[SupportedOSPlatform("windows10.0")]
-	public override bool ReleaseView(View view)
-	{
-		if (view is not Win32Window window)
-		{
-			return false;
-		}
-
-		window.Close();
-		return true;
 	}
 
 	[SupportedOSPlatform("windows5.0")]

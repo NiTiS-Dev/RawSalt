@@ -1,28 +1,115 @@
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using RawSalt.Graphics;
+using RawSalt.Graphics.Rendering;
 using RawSalt.Platforms;
+using RawSalt.Scenes;
 
 namespace RawSalt;
 
-[Experimental("RAWSALT_APP_V2")]
-internal sealed class GraphicsApplication : ApplicationV2
+internal sealed class GraphicsApplication : Application
 {
 	public override bool UseGraphics => true;
+
+	public ServiceProvider Provider { get; }
 	public override Platform Platform { get; }
 	public override GraphicsBackend Backend { get; }
 
-	public GraphicsApplication(Platform platform, GraphicsBackend backend)
+	private Window? _window;
+	private readonly FramePacer _pacer;
+	private readonly RenderThread _renderThread;
+
+	public override Window MainWindow => _window!;
+
+	public GraphicsApplication(ServiceProvider provider, Platform platform, GraphicsBackend backend)
 	{
 		Debug.Assert(platform != null);
 		Debug.Assert(backend != null);
 
+		Provider = provider;
 		Platform = platform;
 		Backend = backend;
+
+		_pacer = new();
+		_renderThread = new(this, _pacer);
 	}
 
 	protected override bool MainLoop()
 	{
-		throw new NotImplementedException();
+		long last = Stopwatch.GetTimestamp();
+
+		try
+		{
+			_window = Platform.CreateWindow(Provider.GetConfig<WindowConfiguration>());
+			_renderThread.Start();
+
+			bool firstFrame = true;
+			ulong updateId = 0;
+			while (true)
+			{
+				DrainDispatcher();
+
+				if (firstFrame && _renderThread.FirstFramePresented)
+				{
+					_window.Show();
+					firstFrame = false;
+				}
+
+				// At least update @10Hz
+				RenderSnapshot? snapshot = _pacer.AcquireForUpdate(TimeSpan.FromMilliseconds(100));
+
+				long now = Stopwatch.GetTimestamp();
+				float deltaTime = (now - last) / (float)Stopwatch.Frequency;
+				Update(updateId, deltaTime);
+				// TODO: Move to the Window or Platform?
+				//Keyboard.Update(updateId, deltaTime);
+				//Mouse.Update(updateId, deltaTime);
+				updateId++;
+
+				last = now;
+
+				if (snapshot != null)
+				{
+					snapshot.Size = _window.SurfaceSize;
+					//snapshot.Camera = cameraData;
+					_pacer.Submit(snapshot);
+				}
+			}
+		}
+		finally
+		{
+			_window?.Dispose();
+			_window = null;
+		}
+
+		return true;
+	}
+
+	protected override void Dispose(bool disposing)
+	{
+		Exception? exception = null;
+		if (disposing)
+		{
+			try
+			{
+				_renderThread.Stop();
+			}
+			catch (Exception ex)
+			{
+				exception = ex;
+			}
+
+			_window?.Dispose();
+		}
+
+		Provider.Dispose();
+		base.Dispose(disposing);
+
+		if (exception != null)
+		{
+			// Rethrow exception after everything is disposed
+			throw exception;
+		}
 	}
 }

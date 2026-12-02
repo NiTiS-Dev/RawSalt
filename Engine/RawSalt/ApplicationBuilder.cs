@@ -9,7 +9,6 @@ namespace RawSalt;
 /// <summary>
 /// Application builder, use this object to configure building application and alter its configuration.
 /// </summary>
-[Experimental("RAWSALT_APP_V2")]
 public sealed class ApplicationBuilder
 {
 	private readonly ServiceCollection _serviceCollection = new();
@@ -123,28 +122,28 @@ public sealed class ApplicationBuilder
 	}
 
 	/// <summary>
-	///
+	/// Builds
 	/// </summary>
 	/// <returns>New application instance.</returns>
-	public ApplicationV2 Build()
+	public Application Build()
 	{
-		using var provider = _serviceCollection.BuildServiceProvider();
+		var provider = _serviceCollection.BuildServiceProvider();
 
-		var config = provider.GetService<IOptions<ApplicationConfiguration>>()?.Value ?? new();
+		var config = provider.GetConfig<ApplicationConfiguration>();
 
-		ApplicationV2 app;
+		Application app;
 		if (config.UseGraphics)
 		{
 			Platform platform = SelectBestPlatform([..provider.GetServices<Platform>()]);
 			GraphicsBackend backend = SelectBestGraphicsBackend([..provider.GetServices<GraphicsBackend>()]);
 
-			app = new GraphicsApplication(platform, backend);
-			//app.AddModule(platform);
-			//app.AddModule(backend);
+			app = new GraphicsApplication(provider, platform, backend);
+			app.AttachModule(platform);
+			app.AttachModule(backend);
 		}
 		else
 		{
-			app = new HeadlessApplication();
+			app = new HeadlessApplication(provider);
 		}
 
 		foreach (ApplicationModule module in provider.GetServices<ApplicationModule>())
@@ -152,6 +151,7 @@ public sealed class ApplicationBuilder
 			app.AttachModule(module);
 		}
 
+		app.DrainDispatcher();
 		return app;
 	}
 }

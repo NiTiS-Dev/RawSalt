@@ -1,6 +1,6 @@
 namespace RawSalt.Platforms;
 
-public struct WindowConfiguration
+public class WindowConfiguration
 {
 	/// <summary>
 	/// Title shown in the topbar of the application widnow.

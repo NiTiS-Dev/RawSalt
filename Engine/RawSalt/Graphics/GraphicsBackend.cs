@@ -7,15 +7,9 @@ using RawSalt.Threading;
 namespace RawSalt.Graphics;
 
 [ThreadSafety(AllowedThread.Main | AllowedThread.Render)]
-public abstract class GraphicsBackend : Disposable
+public abstract class GraphicsBackend : ApplicationModule
 {
 	public virtual WellKnownGraphicsApi Api => WellKnownGraphicsApi.Unknown;
-	public Application Application { get; }
-
-	protected GraphicsBackend(Application application)
-	{
-		Application = application;
-	}
 
 	/// <summary>
 	/// Returns list of available adapters.
@@ -33,5 +27,5 @@ public abstract class GraphicsBackend : Disposable
 	public abstract GraphicsDevice CreateDevice(RenderSurface renderSurface, [Optional] Adapter? adapter);
 
 	[ThreadSafety(AllowedThread.Main)]
-	public abstract RenderSurface CreateSurface(View view);
+	public abstract RenderSurface CreateSurface(Window window);
 }

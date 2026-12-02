@@ -5,9 +5,9 @@ using RawSalt.Threading;
 
 namespace RawSalt;
 
-public partial class ApplicationV2
+public partial class Application
 {
-	private readonly ConcurrentQueue<Action> _post = [];
+	private readonly ConcurrentQueue<Action> _dispatcher = [];
 	private readonly int _mainThread = Environment.CurrentManagedThreadId;
 
 	/// <summary>
@@ -18,7 +18,7 @@ public partial class ApplicationV2
 	/// <summary>
 	/// Enqueue action execution to the main application thread.
 	/// </summary>
-	/// <param name="action">Action to execute on main thread.</param>
+	/// <param name="action">Delegate to execute on main thread.</param>
 	/// <param name="allowImmediate">
 	/// If this method invoked from main thread and value equals <see langword="true"/>
 	/// executes this <paramref name="action"/> immediately.
@@ -38,8 +38,45 @@ public partial class ApplicationV2
 		}
 		else
 		{
-			_post.Enqueue(action);
+			_dispatcher.Enqueue(action);
 		}
+	}
+
+	/// <summary>
+	/// Enqueue action execution to the main application thread and receive task.
+	/// </summary>
+	/// <param name="function">Delegate to execute on main thread.</param>
+	/// <param name="allowImmediate">
+	/// If this method invoked from main thread and value equals <see langword="true"/>
+	/// executes this <paramref name="function"/> immediately.
+	/// </param>
+	/// <exception cref="ObjectDisposedException">Application disposed.</exception>
+	/// <exception cref="ArgumentNullException"><paramref name="function"/> is null.</exception>
+	public Task<T> Post<T>([ThreadSafety(AllowedThread.Main)] Func<T> function, bool allowImmediate = false)
+	{
+		ThrowIfDisposed();
+		ArgumentNullException.ThrowIfNull(function);
+
+		if (allowImmediate && IsCurrentThreadTheMain)
+		{
+			return Task.FromResult(function());
+		}
+
+		// BUG: If disposed before function completion, the task will stuck
+		TaskCompletionSource<T> completionSource = new();
+		_dispatcher.Enqueue(() =>
+		{
+			try
+			{
+				completionSource.SetResult(function());
+			}
+			catch (Exception exception)
+			{
+				completionSource.SetException(exception);
+			}
+		});
+
+		return completionSource.Task;
 	}
 
 	/// <summary>
@@ -54,13 +91,23 @@ public partial class ApplicationV2
 		}
 	}
 
-	protected void Update()
+	internal void DrainDispatcher()
+	{
+		AssertMainThread();
+
+		while (_dispatcher.TryDequeue(out Action? action))
+		{
+			action();
+		}
+	}
+
+	protected void Update(ulong updateId, float deltaTime)
 	{
 		Debug.Assert(IsCurrentThreadTheMain);
 
 		foreach (ApplicationModule module in CollectionsMarshal.AsSpan(_modules))
 		{
-			module.OnUpdate();
+			module.OnUpdate(updateId, deltaTime);
 		}
 	}
 

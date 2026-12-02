@@ -1,13 +1,13 @@
 namespace RawSalt.Platforms;
 
-public interface IWin32Window
+public interface IVulkanSurfaceProvider
 {
 	/// <summary>
-	/// Window handle.
+	/// Primary handle.
 	/// </summary>
 	nint Handle { get; }
 	/// <summary>
-	/// HInstance.
+	/// Secondary context handle.
 	/// </summary>
 	nint ModuleHandle { get; }
 }

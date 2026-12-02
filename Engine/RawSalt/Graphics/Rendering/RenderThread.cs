@@ -13,9 +13,8 @@ internal sealed class RenderThread
 	private const int SleepMs = 50;
 
 	private readonly Thread _thread;
-	private readonly Application _application;
+	private readonly GraphicsApplication _application;
 	private readonly FramePacer _pacer;
-	private readonly Action<GraphicsDevice, RenderFrame, CameraData>? _render;
 
 	private readonly Channel<Action<GraphicsDevice>> _messages = Channel.CreateUnbounded<Action<GraphicsDevice>>(new() { SingleReader = true });
 	private readonly AutoResetEvent _wake = new(false);
@@ -25,8 +24,7 @@ internal sealed class RenderThread
 	private volatile GraphicsDevice? _device;
 	private readonly CancellationTokenSource _cts;
 
-	private RenderSurface RenderSurface => _application.MainSurface!;
-	private GraphicsBackend Backend => _application.GraphicsBackend!;
+	private GraphicsBackend Backend => _application.Backend;
 
 	[ThreadSafety(AllowedThread.Main)]
 	public bool FirstFramePresented => _firstFramePresented.IsSet;
@@ -40,13 +38,11 @@ internal sealed class RenderThread
 	[ThreadSafety(AllowedThread.Main)]
 	public GraphicsDevice? Device => _device;
 
-	public RenderThread(Application application, FramePacer pacer, CancellationToken cancellationToken = default)
+	public RenderThread(GraphicsApplication application, FramePacer pacer, CancellationToken cancellationToken = default)
 	{
 		Debug.Assert(pacer != null);
 		Debug.Assert(application != null);
 		Debug.Assert(application.Platform != null);
-		Debug.Assert(application.MainView != null);
-		Debug.Assert(application.MainSurface != null);
 
 		_application = application;
 		_pacer = pacer;
@@ -73,6 +69,8 @@ internal sealed class RenderThread
 	[ThreadSafety(AllowedThread.Main)]
 	public void Stop()
 	{
+		if (_device == null) return;
+
 		_cts.Cancel();
 		_wake.Set();
 		_thread.Join();
@@ -88,17 +86,20 @@ internal sealed class RenderThread
 	[ThreadSafety(AllowedThread.Render)]
 	private void Run()
 	{
+		Debug.Assert(_application.MainWindow != null);
+
 		CancellationToken cancellationToken = _cts.Token;
 		try
 		{
-			using GraphicsDevice device = Backend.CreateDevice(RenderSurface, null);
+			RenderSurface surface = Backend.CreateSurface(_application.MainWindow);
+			using GraphicsDevice device = Backend.CreateDevice(surface);
 			_device = device;
-			using Swapchain swapchain = device.CreateSwapchain(RenderSurface);
+			using Swapchain swapchain = device.CreateSwapchain(surface);
 			using Renderer renderer = device.CreateRenderer(swapchain);
 
 			try
 			{
-				_application.LoadGraphics(device, renderer);
+				// _application.LoadGraphics(device, renderer);
 
 				while (!cancellationToken.IsCancellationRequested)
 				{
@@ -135,7 +136,7 @@ internal sealed class RenderThread
 			finally
 			{
 				device.WaitIdle();
-				_application.UnloadGraphics();
+				// _application.UnloadGraphics();
 			}
 		}
 		catch (OperationCanceledException)
@@ -151,12 +152,7 @@ internal sealed class RenderThread
 
 	private static void Render(RenderFrame frame, in CameraData camera, List<RenderItem> items)
 	{
-		if (items.Count == 0)
-		{
-			return;
-		}
-
-		// PERF: This cost a lot process time
+		// PERF: This cost a lot of process time
 		items.Sort(static (a, b) =>
 		{
 			int byLayer = a.Layer.CompareTo(b.Layer);

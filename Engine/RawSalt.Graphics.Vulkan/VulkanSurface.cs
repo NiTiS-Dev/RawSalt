@@ -7,7 +7,7 @@ public sealed class VulkanSurface : RenderSurface
 {
 	public VkSurfaceKHR Surface { get; }
 
-	internal VulkanSurface(View view, VkSurfaceKHR surface) : base(view)
+	internal VulkanSurface(Window view, VkSurfaceKHR surface) : base(view)
 	{
 		Surface = surface;
 	}

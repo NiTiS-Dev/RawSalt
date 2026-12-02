@@ -1,6 +1,6 @@
 namespace RawSalt;
 
-public partial class ApplicationV2
+public partial class Application
 {
 	// Same module can't be attached twice, can use simple list
 	private readonly List<ApplicationModule> _modules = new(4);

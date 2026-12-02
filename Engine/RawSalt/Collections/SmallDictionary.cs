@@ -26,7 +26,7 @@ public sealed class SmallDictionary<TKey, TValue> : IDictionary<TKey, TValue>
 		_comparer = null;
 	}
 
-	public SmallDictionary(IEqualityComparer<TKey> comparer)
+	public SmallDictionary(IEqualityComparer<TKey>? comparer)
 	{
 		_comparer = comparer;
 	}

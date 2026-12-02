@@ -6,10 +6,10 @@ namespace RawSalt.Graphics.Rendering;
 [ThreadSafety(AllowedThread.Main | AllowedThread.Render)]
 public abstract class RenderSurface
 {
-	public View View { get; }
+	public Window Window { get; }
 
-	protected RenderSurface(View view)
+	protected RenderSurface(Window window)
 	{
-		View = view;
+		Window = window;
 	}
 }

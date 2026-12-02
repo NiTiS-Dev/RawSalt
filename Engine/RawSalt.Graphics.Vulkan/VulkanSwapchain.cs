@@ -52,7 +52,7 @@ public sealed class VulkanSwapchain : Swapchain
 		Device = device;
 		Surface = surface;
 		FramesInFlight = 2;
-		_requestedSize = surface.View.SurfaceSize;
+		_requestedSize = surface.Window.SurfaceSize;
 
 		VkPhysicalDevice physical = device.PhysicalDevice;
 

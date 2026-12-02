@@ -10,18 +10,18 @@ namespace RawSalt.Graphics.Vulkan;
 /// </summary>
 public sealed partial class VulkanBackend : GraphicsBackend
 {
-	public sealed override WellKnownGraphicsApi Api => WellKnownGraphicsApi.Vulkan;
+	public override WellKnownGraphicsApi Api => WellKnownGraphicsApi.Vulkan;
 
 	private static volatile int _instanceCount;
 
-	private Platform Platform { get; }
+	private Platform Platform { get; set; } = null!;
 	private VkInstanceApi? _instanceApi;
 	private VulkanDebugUtils? _debugUtils;
 
-	public VulkanBackend(Application app) : base(app)
+	protected override void OnAttached(Application application)
 	{
-		Debug.Assert(app.Platform != null);
-		Platform = app.Platform;
+		Debug.Assert(application.Platform != null);
+		Platform = application.Platform;
 
 		if (Interlocked.Increment(ref _instanceCount) == 1)
 		{
@@ -131,29 +131,68 @@ public sealed partial class VulkanBackend : GraphicsBackend
 		}
 	}
 
-	public override VulkanSurface CreateSurface(View view)
+	public override VulkanSurface CreateSurface(Window window)
 	{
-		if (view is IWin32Window win32Window)
+		if (window is IVulkanSurfaceProvider vulkanSurfaceProvider)
 		{
 			VkSurfaceKHR surface;
-			VkWin32SurfaceCreateInfoKHR createInfo = new()
-			{
-				hwnd = win32Window.Handle,
-				hinstance = win32Window.ModuleHandle
-			};
 
-			VkResult result = InstanceApi.vkCreateWin32SurfaceKHR(in createInfo, out surface);
-
-			if (result != VkResult.Success)
+			switch (window.Platform.Api)
 			{
-				Log.Error("Failed to create Vulkan surface for Win32 window, reason: {0}", result);
-				throw new Exception("Failed to create Vulkan surface for Win32 window");
+				case WellKnownPlatformApi.Win32:
+				{
+					VkWin32SurfaceCreateInfoKHR createInfo = new()
+					{
+						hwnd = vulkanSurfaceProvider.Handle,
+						hinstance = vulkanSurfaceProvider.ModuleHandle
+					};
+
+					InstanceApi.vkCreateWin32SurfaceKHR(in createInfo, out surface).CheckResult();
+					break;
+				}
+				case WellKnownPlatformApi.Android:
+				{
+					VkAndroidSurfaceCreateInfoKHR createInfo = new()
+					{
+						window = vulkanSurfaceProvider.Handle
+					};
+
+					InstanceApi.vkCreateAndroidSurfaceKHR(in createInfo, out surface).CheckResult();
+					break;
+				}
+				case WellKnownPlatformApi.Wayland:
+				{
+					VkWaylandSurfaceCreateInfoKHR createInfo = new()
+					{
+						display = vulkanSurfaceProvider.ModuleHandle,
+						surface = vulkanSurfaceProvider.Handle
+					};
+
+					InstanceApi.vkCreateWaylandSurfaceKHR(in createInfo, out surface).CheckResult();
+					break;
+				}
+				case WellKnownPlatformApi.Xlib:
+				{
+					VkXlibSurfaceCreateInfoKHR createInfo = new()
+					{
+						dpy = vulkanSurfaceProvider.ModuleHandle,
+						window = (ulong)vulkanSurfaceProvider.Handle
+					};
+
+					InstanceApi.vkCreateXlibSurfaceKHR(in createInfo, out surface).CheckResult();
+					break;
+				}
+				default:
+				{
+					Log.Error("Failed to create Vulkan surface for provided window.");
+					throw new NotSupportedException($"Platform {window.Platform.Api} is not supported.");
+				}
 			}
 
-			return new VulkanSurface(view, surface);
+			return new VulkanSurface(window, surface);
 		}
 
-		throw new NotImplementedException("VulkanBackend.CreateSurface only supports Win32 windows for now.");
+		throw new NotImplementedException("Provided Window does not support Vulkan backend.");
 	}
 
 
@@ -238,7 +277,7 @@ public sealed partial class VulkanBackend : GraphicsBackend
 		return false;
 	}
 
-	private static unsafe bool IsInstanceLayerSupported(VkUtf8String layerName)
+	private static bool IsInstanceLayerSupported(VkUtf8String layerName)
 	{
 		VkResult result = Vk.vkEnumerateInstanceLayerProperties(out uint layerCount);
 		if (result != VkResult.Success && result != VkResult.Incomplete)

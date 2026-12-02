@@ -7,10 +7,9 @@ namespace RawSalt;
 /// <summary>
 /// Application module.
 /// </summary>
-[Experimental("RAWSALT_APP_V2")]
 public abstract class ApplicationModule : Disposable
 {
-	private ApplicationV2? _host = null;
+	private Application? _host = null;
 
 	/// <summary>
 	/// Returns a boolean value indicating whether this instance has been disposed or not.
@@ -21,9 +20,9 @@ public abstract class ApplicationModule : Disposable
 	/// Application this module attached to.
 	/// </summary>
 	[MemberNotNullWhen(true, nameof(IsAttached))]
-	public ApplicationV2? Host => _host;
+	public Application? Host => _host;
 
-	internal void OnAttachedCore(ApplicationV2 application)
+	internal void OnAttachedCore(Application application)
 	{
 		application.AssertMainThread();
 		Debug.Assert(application != null);
@@ -41,10 +40,10 @@ public abstract class ApplicationModule : Disposable
 	/// </summary>
 	/// <param name="application">Host application.</param>
 	[ThreadSafety(AllowedThread.Main)]
-	protected virtual void OnAttached(ApplicationV2 application)
+	protected virtual void OnAttached(Application application)
 	{ }
 
-	internal void OnDetachedCore(ApplicationV2 application)
+	internal void OnDetachedCore(Application application)
 	{
 		application.AssertMainThread();
 		Debug.Assert(IsAttached);
@@ -60,13 +59,15 @@ public abstract class ApplicationModule : Disposable
 	/// </summary>
 	/// <param name="application">Host application.</param>
 	[ThreadSafety(AllowedThread.Main)]
-	protected virtual void OnDetached(ApplicationV2 application)
+	protected virtual void OnDetached(Application application)
 	{ }
 
 	/// <summary>
 	/// Invoked by application every logic update.
 	/// </summary>
+	/// <param name="updateId">Unique incremental update id.</param>
+	/// <param name="deltaTime">Time between this and previous update.</param>
 	[ThreadSafety(AllowedThread.Main)]
-	protected internal virtual void OnUpdate()
+	protected internal virtual void OnUpdate(ulong updateId, float deltaTime)
 	{ }
 }

@@ -3,7 +3,7 @@ using RawSalt;
 using RawSalt.Graphics.Vulkan;
 using RawSalt.Platforms.Win32;
 
-using var app = ApplicationV2.CreateBuilder()
+using var app = Application.CreateBuilder()
 	.AddWin32Platform()
 	.AddVulkanBackend()
 	.Build();

@@ -1,4 +1,3 @@
-using System.Numerics;
 using System.Runtime.Versioning;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -7,7 +6,7 @@ using NiTiS.Mathematics;
 
 namespace RawSalt.Platforms.Win32;
 
-public class Win32Window : Window, IWin32Window
+public class Win32Window : Window, IVulkanSurfaceProvider
 {
 	public override Win32Platform Platform { get; }
 
@@ -16,7 +15,7 @@ public class Win32Window : Window, IWin32Window
 	private readonly Lock _sizeLock = new();
 	private Vector2<int> _size, _surfaceSize;
 
-	public override Vector2<int> Size
+	public override Vector2<int> TotalSize
 	{
 		get
 		{
@@ -38,8 +37,8 @@ public class Win32Window : Window, IWin32Window
 		}
 	}
 
-	nint IWin32Window.Handle => Handle;
-	nint IWin32Window.ModuleHandle => Platform.HInstance;
+	nint IVulkanSurfaceProvider.Handle => Handle;
+	nint IVulkanSurfaceProvider.ModuleHandle => Platform.HInstance;
 
 	private volatile bool _alive = true;
 	public override bool IsAlive => _alive;
@@ -51,7 +50,7 @@ public class Win32Window : Window, IWin32Window
 	}
 
 	[SupportedOSPlatform("windows5.0")]
-	public void Close()
+	protected override void Kill()
 	{
 		_alive = false;
 		Platform.Post(() => PInvoke.DestroyWindow(Handle));
@@ -72,9 +71,7 @@ public class Win32Window : Window, IWin32Window
 	/// <inheritdoc/>
 	public override void PumpEvents()
 	{
-		Application application = Platform.Application;
-
-		while (Platform.TryDrainKeyboardQueue(out Win32KeyEvent keyEvent))
+		/*while (Platform.TryDrainKeyboardQueue(out Win32KeyEvent keyEvent))
 		{
 			if (keyEvent.Pressed)
 			{
@@ -117,7 +114,7 @@ public class Win32Window : Window, IWin32Window
 		else if (focusSate.IsFalse)
 		{
 			application.OnFocusLost();
-		}
+		}*/
 	}
 
 	internal void RequestClose()

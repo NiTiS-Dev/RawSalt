@@ -34,6 +34,11 @@ public sealed partial class VulkanBackend : GraphicsBackend
 		}
 	}
 
+	protected override void OnDetached(Application application)
+	{
+		Dispose();
+	}
+
 	protected override void Dispose(bool disposing)
 	{
 		Interlocked.Decrement(ref _instanceCount);
@@ -189,7 +194,8 @@ public sealed partial class VulkanBackend : GraphicsBackend
 				}
 			}
 
-			return new VulkanSurface(window, surface);
+			Debug.Assert(_instanceApi != null);
+			return new VulkanSurface(_instanceApi, window, surface);
 		}
 
 		throw new NotImplementedException("Provided Window does not support Vulkan backend.");

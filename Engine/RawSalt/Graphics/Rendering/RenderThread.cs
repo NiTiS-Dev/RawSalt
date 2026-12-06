@@ -91,7 +91,7 @@ internal sealed class RenderThread
 		CancellationToken cancellationToken = _cts.Token;
 		try
 		{
-			RenderSurface surface = Backend.CreateSurface(_application.MainWindow);
+			using RenderSurface surface = Backend.CreateSurface(_application.MainWindow);
 			using GraphicsDevice device = Backend.CreateDevice(surface);
 			_device = device;
 			using Swapchain swapchain = device.CreateSwapchain(surface);

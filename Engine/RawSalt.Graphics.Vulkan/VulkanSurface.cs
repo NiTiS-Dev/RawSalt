@@ -5,10 +5,17 @@ namespace RawSalt.Graphics.Vulkan;
 
 public sealed class VulkanSurface : RenderSurface
 {
+	private readonly VkInstanceApi _api;
 	public VkSurfaceKHR Surface { get; }
 
-	internal VulkanSurface(Window view, VkSurfaceKHR surface) : base(view)
+	internal VulkanSurface(VkInstanceApi api, Window view, VkSurfaceKHR surface) : base(view)
 	{
+		_api = api;
 		Surface = surface;
+	}
+
+	protected override void Dispose(bool disposing)
+	{
+		_api.vkDestroySurfaceKHR(Surface);
 	}
 }

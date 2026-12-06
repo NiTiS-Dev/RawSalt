@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using RawSalt.Graphics;
+using RawSalt.Logging;
 using RawSalt.Platforms;
+using RawSalt.Threading;
 
 namespace RawSalt;
 
@@ -25,6 +28,8 @@ public closed partial class Application : Disposable
 	public abstract GraphicsBackend? Backend { get; }
 
 	private bool _isRunning = false; // Prevent running application several times
+	protected bool IsRunning => _isRunning;
+
 	/// <summary>
 	/// Startup application lifecycle.
 	/// </summary>
@@ -50,6 +55,11 @@ public closed partial class Application : Disposable
 		{
 			Thread.CurrentThread.Name = previousName;
 			_isRunning = false;
+
+			foreach (ApplicationModule module in _modules)
+			{
+				module.OnClosed();
+			}
 		}
 	}
 
@@ -63,6 +73,35 @@ public closed partial class Application : Disposable
 				DetachModule(module);
 			}
 		}
+
+		DrainDispatcher();
+		_mainThread = 0;
+	}
+
+	/// <summary>
+	/// Send close request to application.
+	/// </summary>
+	/// <param name="forced">Cannot be canceled if value is <see langword="true"/>.</param>
+	[ThreadSafety(AllowedThread.Main)]
+	public void CloseRequest(bool forced = false)
+	{
+		ThrowIfDisposed();
+		ThrowIfWrongThread();
+
+		if (forced)
+		{
+			_isRunning = false;
+			return;
+		}
+
+		Span<ApplicationModule> modules = CollectionsMarshal.AsSpan(_modules);
+		bool cancelled = false;
+		foreach (ApplicationModule module in modules)
+		{
+			cancelled |= module.OnCloseRequest();
+		}
+
+		_isRunning = cancelled;
 	}
 
 	/// <summary>

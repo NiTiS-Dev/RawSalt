@@ -1,10 +1,9 @@
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using RawSalt.Graphics;
 using RawSalt.Graphics.Rendering;
+using RawSalt.Logging;
 using RawSalt.Platforms;
-using RawSalt.Scenes;
 
 namespace RawSalt;
 
@@ -46,7 +45,7 @@ internal sealed class GraphicsApplication : Application
 
 			bool firstFrame = true;
 			ulong updateId = 0;
-			while (true)
+			while (IsRunning)
 			{
 				DrainDispatcher();
 
@@ -76,6 +75,13 @@ internal sealed class GraphicsApplication : Application
 					_pacer.Submit(snapshot);
 				}
 			}
+
+			DrainDispatcher();
+		}
+		catch (Exception exception)
+		{
+			Platform.TryCreateErrorMessage(exception.Message);
+			Log.Error(exception, "Exception was caught during application loop.");
 		}
 		finally
 		{

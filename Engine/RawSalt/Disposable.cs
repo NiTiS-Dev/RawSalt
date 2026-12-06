@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace RawSalt;
 
 /// <summary>
@@ -14,6 +16,7 @@ public abstract class Disposable : IDisposable
 	/// Throws <see cref="ObjectDisposedException"/> when this instance has been disposed.
 	/// </summary>
 	/// <exception cref="ObjectDisposedException">This instance has been disposed.</exception>
+	[StackTraceHidden]
 	protected void ThrowIfDisposed()
 	{
 		ObjectDisposedException.ThrowIf(IsDisposed, this);

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
@@ -501,6 +502,8 @@ public partial class Win32Platform : Platform
 	[SupportedOSPlatform("windows10.0")]
 	private unsafe LRESULT WndProc(HWND hWnd, uint msg, WPARAM wParam, LPARAM lParam)
 	{
+		AssertIsAttached();
+
 		if (msg == PInvoke.WM_DESTROY)
 		{
 			_windows.Remove(hWnd);
@@ -629,7 +632,7 @@ public partial class Win32Platform : Platform
 
 			if (msg == PInvoke.WM_CLOSE)
 			{
-				// TODO: Instead send application stop request, and then if application is accept close request it will destroy the window
+				Host.Post(() => Host.CloseRequest(forced: false));
 				window.RequestClose();
 				return new LRESULT(0);
 			}

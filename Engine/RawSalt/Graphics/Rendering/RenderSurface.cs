@@ -4,7 +4,7 @@ using RawSalt.Threading;
 namespace RawSalt.Graphics.Rendering;
 
 [ThreadSafety(AllowedThread.Main | AllowedThread.Render)]
-public abstract class RenderSurface
+public abstract class RenderSurface : Disposable
 {
 	public Window Window { get; }
 

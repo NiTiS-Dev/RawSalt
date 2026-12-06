@@ -22,6 +22,18 @@ public abstract class ApplicationModule : Disposable
 	[MemberNotNullWhen(true, nameof(IsAttached))]
 	public Application? Host => _host;
 
+	[Conditional("DEBUG")]
+	[MemberNotNull(nameof(Host))]
+	protected void AssertIsAttached()
+	{
+		if (!IsAttached)
+		{
+			Debug.Fail("Method invoked on not-attached module!");
+		}
+
+		Debug.Assert(Host != null);
+	}
+
 	internal void OnAttachedCore(Application application)
 	{
 		application.AssertMainThread();
@@ -69,5 +81,18 @@ public abstract class ApplicationModule : Disposable
 	/// <param name="deltaTime">Time between this and previous update.</param>
 	[ThreadSafety(AllowedThread.Main)]
 	protected internal virtual void OnUpdate(ulong updateId, float deltaTime)
+	{ }
+
+	/// <summary>
+	/// Invoked by application on close request.
+	/// </summary>
+	/// <returns>Cancellation status: return <see langword="true"/> to cancel close request.</returns>
+	[ThreadSafety(AllowedThread.Main)]
+	protected internal virtual bool OnCloseRequest() => false;
+
+	/// <summary>
+	/// Invoked by application on close.
+	/// </summary>
+	protected internal virtual void OnClosed()
 	{ }
 }

@@ -8,7 +8,7 @@ namespace RawSalt;
 public partial class Application
 {
 	private readonly ConcurrentQueue<Action> _dispatcher = [];
-	private readonly int _mainThread = Environment.CurrentManagedThreadId;
+	private int _mainThread = Environment.CurrentManagedThreadId;
 
 	/// <summary>
 	/// Returns whatever current thread is the main thread.
@@ -30,7 +30,11 @@ public partial class Application
 	/// <exception cref="ArgumentNullException"><paramref name="action"/> is null.</exception>
 	public void Post([ThreadSafety(AllowedThread.Main)] Action action, bool allowImmediate = false)
 	{
-		ThrowIfDisposed();
+		if (_mainThread == 0)
+		{
+			// If thread is zero, then application is disposed
+			ThrowIfDisposed();
+		}
 		ArgumentNullException.ThrowIfNull(action);
 		if (allowImmediate && IsCurrentThreadTheMain)
 		{
@@ -88,6 +92,15 @@ public partial class Application
 		if (!IsCurrentThreadTheMain)
 		{
 			Debug.Fail("Method invoked on non-main thread, but action is supposed to be executed only on main thread!");
+		}
+	}
+
+	[StackTraceHidden]
+	protected void ThrowIfWrongThread()
+	{
+		if (!IsCurrentThreadTheMain)
+		{
+			throw new InvalidOperationException("Method invoked on non-main thread, but action is supposed to be executed only on main thread!");
 		}
 	}
 

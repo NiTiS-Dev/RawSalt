@@ -38,6 +38,12 @@ internal sealed class GraphicsApplication : Application
 	{
 		long last = Stopwatch.GetTimestamp();
 
+		ulong updateMs = Provider.GetConfig<ApplicationConfiguration>().UpdateThresholdMilliseconds;
+		if (updateMs == ulong.MaxValue)
+		{
+			updateMs = DefaultUpdateMs;
+		}
+
 		try
 		{
 			_window = Platform.CreateWindow(Provider.GetConfig<WindowConfiguration>());
@@ -56,7 +62,7 @@ internal sealed class GraphicsApplication : Application
 				}
 
 				// At least update @10Hz
-				RenderSnapshot? snapshot = _pacer.AcquireForUpdate(TimeSpan.FromMilliseconds(100));
+				RenderSnapshot? snapshot = _pacer.AcquireForUpdate(TimeSpan.FromMilliseconds(unchecked((long)updateMs)));
 
 				long now = Stopwatch.GetTimestamp();
 				float deltaTime = (now - last) / (float)Stopwatch.Frequency;

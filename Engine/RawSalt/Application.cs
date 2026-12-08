@@ -1,14 +1,25 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using RawSalt.Graphics;
-using RawSalt.Logging;
 using RawSalt.Platforms;
 using RawSalt.Threading;
 
 namespace RawSalt;
 
+/// <summary>
+/// Application is a compilation of modules working together to process user input and present graphics.
+/// </summary>
+/// <remarks>
+/// If <seealso cref="ApplicationConfiguration.UseGraphics"/> is set to <see langword="false"/>
+/// inside <see cref="ApplicationBuilder.Configure"/> application is created
+/// without any graphics. Use this for servers and tools.
+/// </remarks>
+/// <seealso cref="ApplicationModule"/>
+/// <seealso cref="CreateBuilder"/>
 public closed partial class Application : Disposable
 {
+	protected const ulong DefaultUpdateMs = 100UL;
+
 	/// <summary>
 	/// Returns <see langword="true"/> if application use graphics.
 	/// </summary>
@@ -20,6 +31,9 @@ public closed partial class Application : Disposable
 	/// </summary>
 	public abstract Platform? Platform { get; }
 
+	/// <summary>
+	/// Main application window used to present graphics.
+	/// </summary>
 	public virtual Window? MainWindow => null;
 
 	/// <summary>
@@ -28,6 +42,9 @@ public closed partial class Application : Disposable
 	public abstract GraphicsBackend? Backend { get; }
 
 	private bool _isRunning = false; // Prevent running application several times
+	/// <summary>
+	/// Returns <see langword="true"/> if application main loop is running.
+	/// </summary>
 	protected bool IsRunning => _isRunning;
 
 	/// <summary>

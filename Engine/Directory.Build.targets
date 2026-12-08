@@ -5,10 +5,9 @@
         <IsTrimmable>true</IsTrimmable>
         <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
 
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
     </PropertyGroup>
-    
+
     <ItemGroup Condition="'$(IsPackable)' == 'true'">
         <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="All"/>
         <PackageReference Include="DotNet.ReproducibleBuilds.Isolated" PrivateAssets="All"/>
